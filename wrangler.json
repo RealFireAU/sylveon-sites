@@ -12,6 +12,7 @@
 		{ "pattern": "sylveon.live", "custom_domain": true },
 		{ "pattern": "sylveon.love", "custom_domain": true }
 	],
+	"previews": {},
 	"observability": {
 		"enabled": true
 	},
