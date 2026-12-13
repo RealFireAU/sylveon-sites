@@ -7,7 +7,9 @@ import cloudflare from "@astrojs/cloudflare";
 
 // https://astro.build/config
 export default defineConfig({
-	site: "https://example.com",
+	// Primary domain. sylveon.live and sylveon.love serve the same build
+	// and point their canonical URLs here.
+	site: "https://sylveon.life",
 	integrations: [mdx(), sitemap()],
 	adapter: cloudflare({
 		platformProxy: {
