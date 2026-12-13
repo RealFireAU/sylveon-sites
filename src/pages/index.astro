@@ -2,48 +2,175 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import FormattedDate from '../components/FormattedDate.astro';
+import { SITE_TITLE, SITE_DESCRIPTION, DOMAINS } from '../consts';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog'))
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+	.slice(0, 3);
+
+const facts = [
+	{ label: 'National Dex', value: '#0700' },
+	{ label: 'Type', value: 'Fairy' },
+	{ label: 'Category', value: 'Intertwining Pokémon' },
+	{ label: 'Debut', value: 'Generation VI' },
+	{ label: 'Abilities', value: 'Cute Charm · Pixilate (hidden)' },
+	{ label: 'Evolves from', value: 'Eevee' },
+];
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			main {
+				width: 960px;
+			}
+			.hero {
+				text-align: center;
+				padding: 2em 0 1em;
+			}
+			.hero img {
+				width: 160px;
+				filter: drop-shadow(0 6px 12px rgba(214, 69, 127, 0.25));
+			}
+			.hero h1 {
+				margin-top: 0.25em;
+				background: linear-gradient(90deg, var(--accent), var(--accent-blue));
+				-webkit-background-clip: text;
+				background-clip: text;
+				color: transparent;
+			}
+			.hero .tagline {
+				font-size: 1.2em;
+				color: rgb(var(--gray));
+			}
+			.cta {
+				display: inline-block;
+				margin-top: 0.5em;
+				padding: 0.5em 1.5em;
+				border-radius: 999px;
+				background: var(--accent);
+				color: #fff;
+				text-decoration: none;
+				font-weight: 700;
+			}
+			.cta:hover {
+				background: var(--accent-dark);
+				color: #fff;
+			}
+			section {
+				margin: 3em 0;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+				gap: 1em;
+			}
+			.fact .label {
+				margin: 0;
+				font-size: 0.75em;
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+				color: rgb(var(--gray));
+			}
+			.fact .value {
+				margin: 0;
+				font-weight: 700;
+				color: rgb(var(--black));
+			}
+			.posts a {
+				display: block;
+				text-decoration: none;
+				color: inherit;
+			}
+			.posts img {
+				border-radius: 12px;
+			}
+			.posts h3 {
+				font-size: 1.1em;
+				margin: 0.5em 0 0;
+			}
+			.posts .date {
+				font-size: 0.8em;
+				color: rgb(var(--gray));
+			}
+			.domain h3 {
+				font-size: 1.2em;
+			}
+			.domain p {
+				margin: 0;
+			}
+		</style>
 	</head>
 	<body>
 		<Header />
 		<main>
-			<h1>🧑‍🚀 Hello, Astronaut!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This
-				template serves as a lightweight, minimally-styled starting point for anyone looking to build
-				a personal website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your
-				<code>astro.config.mjs</code> file. You can customize your setup with
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like Tailwind,
-				React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>Edit this page in <code>src/pages/index.astro</code></li>
-				<li>Edit the site header items in <code>src/components/Header.astro</code></li>
-				<li>Add your name to the footer in <code>src/components/Footer.astro</code></li>
-				<li>Check out the included blog posts in <code>src/content/blog/</code></li>
-				<li>Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code></li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to <a href="https://docs.astro.build/"
-					>read the docs
-				</a> or <a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out <a
-					href="https://github.com/Charca/astro-blog-template"
-					>astro-blog-template
-				</a> by <a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
+			<section class="hero">
+				<img src="/favicon.svg" alt="" width="160" height="160" />
+				<h1 data-domain-name>{SITE_TITLE}</h1>
+				<p class="tagline" data-domain-tagline>{DOMAINS[0].tagline}</p>
+				<p>
+					A cozy, unofficial corner of the internet for everyone who loves Sylveon, the ribbon-wrapped
+					Fairy-type evolution of Eevee.
+				</p>
+				<a class="cta" href="/blog">Read the latest</a>
+			</section>
+
+			<section>
+				<h2>Sylveon at a glance</h2>
+				<div class="grid">
+					{
+						facts.map((f) => (
+							<div class="card fact">
+								<p class="label">{f.label}</p>
+								<p class="value">{f.value}</p>
+							</div>
+						))
+					}
+				</div>
+			</section>
+
+			<section>
+				<h2>Latest posts</h2>
+				<div class="grid posts">
+					{
+						posts.map((post) => (
+							<a href={`/blog/${post.id}/`} class="card">
+								{post.data.heroImage && (
+									<img width={720} height={360} src={post.data.heroImage} alt="" />
+								)}
+								<h3>{post.data.title}</h3>
+								<span class="date">
+									<FormattedDate date={post.data.pubDate} />
+								</span>
+							</a>
+						))
+					}
+				</div>
+			</section>
+
+			<section>
+				<h2>Three domains, one ribbon</h2>
+				<div class="grid">
+					{
+						DOMAINS.map((d) => (
+							<div class="card domain">
+								<h3>
+									{d.emoji} <a href={`https://${d.host}/`}>{d.host}</a>
+								</h3>
+								<p>{d.tagline}</p>
+							</div>
+						))
+					}
+				</div>
+				<p class="placeholder-note">
+					Placeholder: each domain currently shows the same site with its own name and tagline.
+					Dedicated sections for live events and fan art are coming soon.
+				</p>
+			</section>
 		</main>
 		<Footer />
 	</body>

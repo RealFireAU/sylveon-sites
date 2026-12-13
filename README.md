@@ -1,34 +1,24 @@
-# Astro Starter Kit: Blog
+# Sylveon Life
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/astro-blog-starter-template)
+An unofficial Sylveon fan site built with [Astro](https://astro.build) and deployed to Cloudflare Workers as a static site.
 
-![Astro Template Preview](https://github.com/withastro/astro/assets/2244813/ff10799f-a816-4703-b967-c78997e8323d)
+One Worker serves all three custom domains, configured as `routes` with `custom_domain: true` in `wrangler.json`:
 
-<!-- dash-content-start -->
+| Domain | Focus |
+| :-- | :-- |
+| [sylveon.life](https://sylveon.life) | Primary hub: facts, guides, news (canonical domain) |
+| [sylveon.live](https://sylveon.live) | Streams, events and community happenings |
+| [sylveon.love](https://sylveon.love) | Fan art, stories and appreciation posts |
 
-Create a blog with Astro and deploy it on Cloudflare Workers as a [static website](https://developers.cloudflare.com/workers/static-assets/).
+Every domain serves the same build. A small script in `src/components/BaseHead.astro` swaps the site name and tagline to match the domain being visited; canonical URLs, the sitemap and RSS always point at `sylveon.life`. Domain names and taglines live in `src/consts.ts`.
 
-Features:
+The domains must be zones on the same Cloudflare account as the Worker; `npm run deploy` attaches them.
 
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and OpenGraph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
-- ✅ Built-in Observability logging
-
-<!-- dash-content-end -->
+All page and post content is placeholder copy, marked as such, to be replaced before launch.
 
 ## Getting Started
 
-Outside of this repo, you can start a new project with this template using [C3](https://developers.cloudflare.com/pages/get-started/c3/) (the `create-cloudflare` CLI):
-
-```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/astro-blog-starter-template
-```
-
-A live public deployment of this template is available at [https://astro-blog-starter-template.templates.workers.dev](https://astro-blog-starter-template.templates.workers.dev)
+This site started from Cloudflare's Astro blog starter template.
 
 ## 🚀 Project Structure
 

@@ -2,6 +2,7 @@
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseHead /> component.
 import '../styles/global.css';
+import { DOMAINS } from '../consts';
 
 interface Props {
 	title: string;
@@ -11,7 +12,7 @@ interface Props {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = '/blog-placeholder-1.jpg' } = Astro.props;
+const { title, description, image = '/images/welcome.svg' } = Astro.props;
 ---
 
 <!-- Global Metadata -->
@@ -45,3 +46,17 @@ const { title, description, image = '/blog-placeholder-1.jpg' } = Astro.props;
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={new URL(image, Astro.url)} />
+
+<!-- Per-domain branding: one build serves sylveon.life, .live and .love.
+     Elements marked data-domain-name / data-domain-tagline pick up the
+     visitor's domain; canonical URLs always stay on the primary domain. -->
+<script is:inline define:vars={{ domains: DOMAINS }}>
+	document.addEventListener('DOMContentLoaded', () => {
+		const d = domains.find((x) => location.hostname === x.host || location.hostname.endsWith('.' + x.host));
+		if (!d) return;
+		document.documentElement.dataset.domain = d.host;
+		document.querySelectorAll('[data-domain-name]').forEach((el) => (el.textContent = d.name));
+		document.querySelectorAll('[data-domain-tagline]').forEach((el) => (el.textContent = d.tagline));
+		document.querySelectorAll('[data-domain-emoji]').forEach((el) => (el.textContent = d.emoji));
+	});
+</script>
