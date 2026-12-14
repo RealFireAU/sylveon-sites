@@ -200,3 +200,6 @@ dist
 
 ### Astro ###
 .astro/
+
+# Blender scenes written by scripts/ribbons/render.py
+scripts/ribbons/blend/

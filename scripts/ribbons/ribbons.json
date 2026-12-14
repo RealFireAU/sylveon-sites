@@ -1,0 +1,33 @@
+{
+	"$comment": "Ribbons to render. Units are arbitrary; pixelsPerUnit sets the image size. Path points are x (right), y (up the page), z (toward the viewer).",
+	"defaults": {
+		"thickness": 0.6,
+		"taper": 0.35,
+		"flare": 0.35,
+		"fork": 0.45,
+		"bandCurve": 0.35,
+		"bands": [
+			{ "fromTip": 3.6, "color": "#fcfdff" },
+			{ "fromTip": 2.45, "color": "#f0a7bb" },
+			{ "fromTip": 1.65, "color": "#6f8fd0" },
+			{ "fromTip": 0, "color": "#a9dcf6" }
+		],
+		"backTint": "#c8a0bc",
+		"outline": 4,
+		"cameraTilt": 30,
+		"pixelsPerUnit": 160
+	},
+	"ribbons": [
+		{
+			"name": "sample",
+			"path": [
+				[0, 0, 0],
+				[2.2, 0.6, 0.4],
+				[4.2, -0.4, 1.0],
+				[6.2, -1.4, 0.3],
+				[8.0, -0.6, 0]
+			],
+			"twists": [{ "at": 0.45, "length": 5, "pivot": 0.7 }]
+		}
+	]
+}
