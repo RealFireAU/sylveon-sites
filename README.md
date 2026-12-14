@@ -28,7 +28,7 @@ The original artwork is in `public/images/brand/`.
 
 ### Rendered ribbons (Blender)
 
-`scripts/ribbons/render.py` builds ribbons as real 3D strips in Blender 5.0 and renders them in a flat cartoon style with outlines. Each ribbon is described in `scripts/ribbons/ribbons.json`: a path through 3D space, its twists (where, how long, which edge it rolls over), plus thickness, taper, flare, fork, bands and camera tilt. From the repository root:
+`scripts/ribbons/render.py` builds ribbons as real 3D strips in Blender 5.0 and renders them in a flat cartoon style with outlines. Each ribbon is described in `scripts/ribbons/ribbons.json`: a path through 3D space, its twists (where, how long, which edge it rolls over), plus thickness, taper, flare, fork, bands and camera tilt. Outlines follow the reference art: an edge's line stops a little short and tapers where it passes under a fold (`edgeGap`, `edgeTaper`), and folds get at most a short tapered stroke (`foldWidth`, `foldGap`, `foldTaper`; all in outline widths). From the repository root:
 
 ```bash
 blender -b -P scripts/ribbons/render.py -- sample

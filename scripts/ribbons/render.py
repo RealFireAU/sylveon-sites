@@ -308,6 +308,56 @@ def build_material(r):
     return m
 
 
+# ---------------------------------------------------------------- outlines
+
+
+# A Freestyle style module, filled in per kind of line. Edges (BORDER) are the
+# cloth's outer edges; folds (FOLD) are silhouettes inside it, where the
+# surface turns away from view. Each visible stretch of line is chained up,
+# then thinned to nothing over `taper` px at any end where it disappears
+# behind cloth, after a gap of `trim` px. A line that closes on itself (an
+# edge seen whole) keeps full width all round.
+OUTLINE_MODULE = """
+from freestyle.types import Operators, Nature, StrokeShader
+from freestyle.predicates import (
+    AndUP1D, NotUP1D, QuantitativeInvisibilityUP1D, TrueUP1D, pyNatureUP1D,
+)
+from freestyle.chainingiterators import ChainSilhouetteIterator
+from freestyle.shaders import ConstantColorShader, SamplingShader
+
+visible = QuantitativeInvisibilityUP1D(0)
+border = pyNatureUP1D(Nature.BORDER)
+fold = AndUP1D(pyNatureUP1D(Nature.SILHOUETTE), NotUP1D(border))
+kind = border if "{kind}" == "BORDER" else fold
+wanted = AndUP1D(visible, kind)
+
+
+class EndEarly(StrokeShader):
+    def shade(self, stroke):
+        n = len(stroke)
+        if n < 2:
+            return
+        length = stroke.length_2d
+        closed = (stroke[0].point - stroke[n - 1].point).length < 1.0 and length > 4.0
+        for v in stroke:
+            d = min(v.curvilinear_abscissa, length - v.curvilinear_abscissa)
+            f = 1.0
+            if not closed:
+                x = max(0.0, min(1.0, (d - {trim}) / max(0.01, {taper})))
+                f = x * x * (3 - 2 * x)
+            v.attribute.thickness = ({thickness} / 2 * f, {thickness} / 2 * f)
+
+
+Operators.select(wanted)
+Operators.bidirectional_chain(ChainSilhouetteIterator(), NotUP1D(wanted))
+Operators.create(TrueUP1D(), [
+    SamplingShader(1.0),
+    EndEarly(),
+    ConstantColorShader({colour[0]}, {colour[1]}, {colour[2]}),
+])
+"""
+
+
 # ---------------------------------------------------------------- scene
 
 
@@ -355,26 +405,29 @@ def render(r):
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
 
-    # Outlines: the ribbon's edges, and its silhouette where it folds.
+    # Outlines, drawn the way the reference art does: the ribbon's edges are
+    # outlined, but where an edge runs under a fold its line stops a little
+    # short and tapers off, and the fold itself gets at most a short, thin,
+    # tapered stroke, never a solid line across.
     scene.render.use_freestyle = True
     scene.render.line_thickness_mode = "ABSOLUTE"
-    scene.render.line_thickness = r["outline"] * ppu / 160
+    scene.render.line_thickness = 1.0
     fs = bpy.context.view_layer.freestyle_settings
-    fs.mode = "EDITOR"
-    for old in list(fs.linesets):  # a blank scene starts with one, unstyled
+    fs.mode = "SCRIPT"
+    for old in list(fs.linesets):
         fs.linesets.remove(old)
-    lineset = fs.linesets.new("outline")
-    lineset.select_by_visibility = True
-    lineset.visibility = "VISIBLE"
-    lineset.select_by_edge_types = True
-    for flag in ("silhouette", "border", "crease", "contour", "external_contour", "material_boundary", "edge_mark"):
-        setattr(lineset, "select_" + flag, flag in ("silhouette", "border", "contour"))
-    style = bpy.data.linestyles.new("outline")
-    lineset.linestyle = style
-    style.color = hex_rgb("#2a2228")
-    style.thickness = 1.0
-    style.caps = "ROUND"
-    style.chaining = "PLAIN"
+    px = r["outline"] * ppu / 160
+    colour = hex_rgb(r["outlineColor"])
+    for name, kind, thickness, trim, taper in (
+        ("edges", "BORDER", px, r["edgeGap"] * px, r["edgeTaper"] * px),
+        ("folds", "FOLD", px * r["foldWidth"], r["foldGap"] * px, r["foldTaper"] * px),
+    ):
+        if thickness <= 0:
+            continue
+        text = bpy.data.texts.new(f"outline_{name}.py")
+        text.write(OUTLINE_MODULE.format(kind=kind, thickness=thickness, trim=trim, taper=taper, colour=colour))
+        module = fs.modules.new()
+        module.script = text
 
     os.makedirs(IMAGE_DIR, exist_ok=True)
     os.makedirs(BLEND_DIR, exist_ok=True)
