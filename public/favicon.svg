@@ -1,8 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-	<!-- Original ribbon-bow mark for the fan site (not official artwork) -->
-	<path d="M64 62C46 34 14 30 12 52c-2 20 26 30 52 10Z" fill="#f48fb8"/>
-	<path d="M64 62c18-28 50-32 52-10 2 20-26 30-52 10Z" fill="#7cc4ef"/>
-	<path d="M60 66c-10 16-22 36-30 52l14-2 8 10c4-18 8-40 12-58Z" fill="#f48fb8"/>
-	<path d="M68 66c10 16 22 36 30 52l-14-2-8 10c-4-18-8-40-12-58Z" fill="#7cc4ef"/>
-	<circle cx="64" cy="62" r="13" fill="#fff" stroke="#d6457f" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="64 166 952 746" xml:space="preserve">
+<defs>
+</defs>
+<g transform="matrix(1 0 0 1 540 540)"  >
+<g style=""   >
+		<g transform="matrix(0.9476 0 0 0.9476 0 0)"  >
+<linearGradient id="SVGID_white_4" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 1 0 0)"  x1="0" y1="130" x2="0" y2="890">
+<stop offset="0%" style="stop-color:rgb(251,251,246);stop-opacity: 1"/>
+<stop offset="60%" style="stop-color:rgb(252,253,255);stop-opacity: 1"/>
+</linearGradient>
+<path style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: miter; stroke-miterlimit: 4; fill: url(#SVGID_white_4); fill-rule: nonzero; opacity: 1;"  transform=" translate(-659.9315, -511.3811)" d="M 270 138 C 340 140 420 215 480 285 C 540 355 590 420 618 450 C 660 380 720 290 790 230 C 880 155 990 130 1065 133 C 1125 136 1148 180 1148 260 C 1148 450 1105 590 1040 690 C 970 800 900 885 840 885 C 780 885 700 790 625 675 C 555 790 490 890 430 890 C 370 890 270 770 225 680 C 190 610 170 520 172 420 C 173 300 190 200 225 165 C 238 148 250 138 270 138 Z" stroke-linecap="round" />
+</g>
+		<g transform="matrix(0.9476 0 0 0.9476 -27.4894 -9.4043)"  >
+<path style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(240,155,173); fill-rule: nonzero; opacity: 1;"  transform=" translate(-630.9213, -501.4565)" d="M 440 265 C 400 280 383 360 385 440 C 390 600 470 740 565 740 C 590 740 610 700 625 675 C 645 705 680 745 720 745 C 810 745 875 580 877 430 C 877 330 850 255 800 258 C 740 270 670 360 618 450 C 560 370 490 262 440 265 Z" stroke-linecap="round" />
+</g>
+		<g transform="matrix(0.9476 0 0 0.9476 -33.1004 -141.0768)" clip-path="url(#CLIPPATH_6)"  >
+<clipPath id="CLIPPATH_6" >
+	<path transform="matrix(1 0 0 1 5.9213 138.9565) translate(-630.9213, -501.4565)" id="pink" d="M 440 265 C 400 280 383 360 385 440 C 390 600 470 740 565 740 C 590 740 610 700 625 675 C 645 705 680 745 720 745 C 810 745 875 580 877 430 C 877 330 850 255 800 258 C 740 270 670 360 618 450 C 560 370 490 262 440 265 Z" stroke-linecap="round" />
+</clipPath>
+<path style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(246,191,198); fill-rule: nonzero; opacity: 1;"  transform=" translate(-625, -362.5)" d="M 300 200 L 950 200 L 950 370 C 830 410 720 520 640 525 C 560 520 470 510 385 430 L 300 400 Z" stroke-linecap="round" />
+</g>
+		<g transform="matrix(0.9476 0 0 0.9476 0 0)"  >
+<path style="stroke: rgb(31,31,33); stroke-width: 13; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: round; stroke-miterlimit: 4; fill: none; fill-rule: nonzero; opacity: 1;"  transform=" translate(-659.9315, -511.3811)" d="M 270 138 C 340 140 420 215 480 285 C 540 355 590 420 618 450 C 660 380 720 290 790 230 C 880 155 990 130 1065 133 C 1125 136 1148 180 1148 260 C 1148 450 1105 590 1040 690 C 970 800 900 885 840 885 C 780 885 700 790 625 675 C 555 790 490 890 430 890 C 370 890 270 770 225 680 C 190 610 170 520 172 420 C 173 300 190 200 225 165 C 238 148 250 138 270 138 Z" stroke-linecap="round" />
+</g>
+</g>
+</g>
 </svg>

@@ -6,7 +6,7 @@ import { SITE_TITLE, DOMAINS } from '../consts';
 <header>
 	<nav>
 		<h2>
-			<a href="/"><span data-domain-emoji>{DOMAINS[0].emoji}</span> <span data-domain-name>{SITE_TITLE}</span></a>
+			<a href="/" class="brand"><img src="/images/brand/bow.svg" alt="" width="36" height="28" /> <span data-domain-name>{SITE_TITLE}</span></a>
 		</h2>
 		<div class="internal-links">
 			<HeaderLink href="/">Home</HeaderLink>
@@ -30,6 +30,16 @@ import { SITE_TITLE, DOMAINS } from '../consts';
 	h2 {
 		margin: 0;
 		font-size: 1em;
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4em;
+	}
+	.brand img {
+		width: 36px;
+		height: auto;
+		border-radius: 0;
 	}
 	h2 a,
 	h2 a.active {

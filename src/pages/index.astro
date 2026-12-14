@@ -32,9 +32,35 @@ const facts = [
 				text-align: center;
 				padding: 2em 0 1em;
 			}
-			.hero img {
-				width: 160px;
-				filter: drop-shadow(0 6px 12px rgba(214, 69, 127, 0.25));
+			.bow-mark {
+				position: relative;
+				width: 200px;
+				height: 260px;
+				margin: 0 auto;
+			}
+			.bow-mark img {
+				position: absolute;
+				border-radius: 0;
+				filter: drop-shadow(0 6px 12px rgba(214, 69, 127, 0.2));
+			}
+			.bow-mark .bow {
+				top: 0;
+				left: 0;
+				width: 200px;
+			}
+			/* Streamers hang from the knot of the bow, forked tips trailing outward.
+			   The pivot is the rounded end of the ribbon (17.5% 77% of the image). */
+			.bow-mark .streamer {
+				top: 14px;
+				left: 68px;
+				width: 180px;
+				transform-origin: 17.5% 77%;
+			}
+			.bow-mark .streamer.right {
+				transform: rotate(62deg);
+			}
+			.bow-mark .streamer.left {
+				transform: scaleX(-1) rotate(62deg);
 			}
 			.hero h1 {
 				margin-top: 0.25em;
@@ -109,7 +135,11 @@ const facts = [
 		<Header />
 		<main>
 			<section class="hero">
-				<img src="/favicon.svg" alt="" width="160" height="160" />
+				<div class="bow-mark" aria-hidden="true">
+					<img class="streamer left" src="/images/brand/ribbon-tip.svg" alt="" width="924" height="654" />
+					<img class="streamer right" src="/images/brand/ribbon-tip.svg" alt="" width="924" height="654" />
+					<img class="bow" src="/images/brand/bow.svg" alt="" width="952" height="746" />
+				</div>
 				<h1 data-domain-name>{SITE_TITLE}</h1>
 				<p class="tagline" data-domain-tagline>{DOMAINS[0].tagline}</p>
 				<p>
