@@ -48,6 +48,10 @@ export interface RibbonOptions {
 	blend: number;
 	/** How far each band boundary bows toward the tip in the middle, in ribbon widths. */
 	bandCurve: number;
+	/** Where a twist turns: 0 about the centre line, 1 about an edge. Off-centre rolls over more softly. */
+	twistPivot: number;
+	/** How far the view tilts, so depth shows: 0 straight on. */
+	tilt: number;
 }
 
 export const SYLVEON_BANDS: RibbonBand[] = [
@@ -79,6 +83,8 @@ export const DEFAULT_RIBBON: RibbonOptions = {
 	bands: SYLVEON_BANDS,
 	blend: 0.3,
 	bandCurve: 0.35,
+	twistPivot: 0.8,
+	tilt: 0.8,
 };
 
 /** Ranges the randomiser and the ribbon maker's sliders use: [min, max, step]. */
@@ -97,6 +103,8 @@ export const RIBBON_RANGES = {
 	outline: [0, 8, 0.25],
 	blend: [0, 2, 0.05],
 	bandCurve: [0, 1.5, 0.05],
+	twistPivot: [0, 0.95, 0.05],
+	tilt: [0, 1.2, 0.05],
 } as const satisfies Partial<Record<keyof RibbonOptions, readonly [number, number, number]>>;
 
 export type RibbonRangeKey = keyof typeof RIBBON_RANGES;
@@ -111,6 +119,7 @@ const RANDOM_RANGES: Ranges = {
 	waves: [0.35, 0.95],
 	flare: [0.2, 0.45],
 	taper: [0.15, 0.35],
+	twistPivot: [0.65, 0.9],
 	fork: [0.32, 0.5],
 };
 
@@ -152,6 +161,7 @@ export function randomRibbon(seed: number, fixed: Partial<RibbonOptions> = {}, r
 		waves: round2(pick('waves')),
 		flare: round2(pick('flare')),
 		taper: round2(pick('taper')),
+		twistPivot: round2(pick('twistPivot')),
 		fork: round2(pick('fork')),
 		angle: Math.round(pick('angle')),
 		outline: Math.max(1.5, round2(thickness / 20)),
@@ -178,15 +188,17 @@ interface Frame {
 	t: Pt;
 	/** Half the width. */
 	hw: number;
-	/** cos and sin of the twist phase: (±1, 0) lying flat, (0, ±1) edge-on. */
-	cos: number;
-	sin: number;
-	/** How fast the phase changes, per px. */
-	dphi: number;
+	/** Sideways offset of the ribbon from its path, in half-widths: each twist moves it a little. */
+	shift: number;
+	/** 1 front face up, −1 back face up (outside a twist). */
+	face: number;
+	/** Inside a twist: the line it turns about (in half-widths) and how far it has turned (0–π). */
+	pivot: number;
+	turn: number;
 }
 
-/** How depth shows on screen: a turning edge swings up and to the right. */
-const OBLIQUE = { x: 0.3, y: -0.35 };
+/** Which way depth shows on screen: toward the viewer is up and to the right. */
+const OBLIQUE = { x: 0.65, y: -0.76 };
 /** Ids for clip paths and filters: a fresh prefix per page load keeps them unique. */
 const ID_PREFIX = 'rb' + Math.random().toString(36).slice(2, 7);
 let uid = 0;
@@ -253,22 +265,41 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 	// flat, then rises by π over a twist zone twistLength widths long. Twists
 	// finish before the fork, and twistJitter shuffles where each one falls.
 	const zoneHalf = (Math.max(0.5, o.twistLength) * T) / 2 / L;
-	const usable = [0.03 + zoneHalf * 0.4, 1 - (0.9 * T) / L - zoneHalf];
+	const usable = [0.03 + zoneHalf * 0.25, 1 - (0.9 * T) / L - zoneHalf];
 	// Short of room, a twist may tighten to about half its length before it
 	// is dropped.
 	const maxTwists = Math.max(0, Math.floor((usable[1] - usable[0]) / (zoneHalf * 1.15)));
 	const twists = Math.max(0, Math.min(maxTwists, Math.round(o.twists)));
 	const spacing = (usable[1] - usable[0]) / Math.max(1, twists);
-	const zone = Math.min(zoneHalf, spacing * 0.48);
+	const zone = Math.min(zoneHalf, spacing * 0.5);
 	const centres = Array.from({ length: twists }, (_, k) => {
 		const even = usable[0] + spacing * (k + 0.5);
 		return even + (r() - 0.5) * o.twistJitter * Math.max(0, spacing - 2 * zone);
 	});
-	const phase = (u: number) => {
-		let p = 0;
-		for (const c of centres) p += smooth((u - c + zone) / (2 * zone));
-		return Math.PI * p;
+	centres.sort((p, q) => p - q);
+	// Each twist turns the ribbon about a line between its centre and one
+	// edge, not about its centre, so one edge carries on smoothly while the
+	// other rolls over it in a long arc, the way cloth turns. Turning about
+	// that line also moves the ribbon sideways; the next twist moves it back.
+	const pivot = Math.min(0.95, Math.max(0, o.twistPivot)) * (r() < 0.5 ? 1 : -1);
+	const twistState = (u: number) => {
+		let shift = 0;
+		let face = 1;
+		for (const c of centres) {
+			const prog = smooth((u - c + zone) / (2 * zone));
+			if (prog <= 0) break;
+			if (prog >= 1) {
+				shift = 2 * pivot - shift;
+				face = -face;
+				continue;
+			}
+			return { shift, face, pivot, turn: Math.PI * prog };
+		}
+		return { shift, face, pivot, turn: 0 };
 	};
+	const view = { x: OBLIQUE.x * o.tilt, y: OBLIQUE.y * o.tilt };
+	/** Toward the viewer: every point along this line lands on the same spot on screen. */
+	const toViewer = [-view.x, -view.y, 1];
 
 	// Integrate the centreline on a fine grid.
 	const N = Math.max(80, Math.ceil(L / 2.5));
@@ -287,29 +318,41 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		const i = Math.min(N - 1, Math.floor(f));
 		const k = f - i;
 		const a = heading(u);
-		const ph = phase(u);
 		return {
 			u,
 			c: { x: grid[i].x + (grid[i + 1].x - grid[i].x) * k, y: grid[i].y + (grid[i + 1].y - grid[i].y) * k },
 			t: { x: Math.cos(a), y: Math.sin(a) },
 			hw: width(u) / 2,
-			cos: Math.cos(ph),
-			sin: Math.sin(ph),
-			dphi: (phase(Math.min(1, u + 1e-3)) - phase(Math.max(0, u - 1e-3))) / (2e-3 * L),
+			...twistState(u),
 		};
 	};
-	/** Point at `rho` across the ribbon (−1 one edge, 1 the other), projected. */
-	const at = (f: Frame, rho: number): Pt3 => {
-		const r = rho * f.hw;
-		const nx = -f.t.y;
-		const ny = f.t.x;
-		const z = f.sin * r;
-		return { x: f.c.x + nx * f.cos * r + OBLIQUE.x * z, y: f.c.y + ny * f.cos * r + OBLIQUE.y * z, z };
+	/** The point at `rho` across the cloth (−1 one edge, 1 the other), in 3D. */
+	const point3 = (f: Frame, rho: number) => {
+		const across = f.shift + f.face * rho;
+		let side = across;
+		let z = 0;
+		if (f.turn > 0) {
+			const d = across - f.pivot;
+			side = f.pivot + d * Math.cos(f.turn);
+			z = d * Math.sin(f.turn);
+		}
+		return { x: f.c.x - f.t.y * side * f.hw, y: f.c.y + f.t.x * side * f.hw, z: z * f.hw };
 	};
-	/** Surface normal there. A twisted strip is a helicoid, so it varies across the width too. */
+	/** The same point as drawn: depth shows as an offset up and to the right. */
+	const at = (f: Frame, rho: number): Pt3 => {
+		const p = point3(f, rho);
+		return { x: p.x + view.x * p.z, y: p.y + view.y * p.z, z: p.z };
+	};
+	/** Surface normal on the cloth's front side, from the shape itself. */
 	const normalAt = (f: Frame, rho: number): number[] => {
-		const r = rho * f.hw;
-		return unit([f.t.y * f.sin - r * f.dphi * f.t.x, -f.t.x * f.sin - r * f.dphi * f.t.y, f.cos]);
+		const du = 0.5 / N;
+		const a = point3(frame(Math.max(0, f.u - du)), rho);
+		const b = point3(frame(Math.min(1, f.u + du)), rho);
+		const c = point3(f, rho - 0.02);
+		const e = point3(f, rho + 0.02);
+		const pu = [b.x - a.x, b.y - a.y, b.z - a.z];
+		const pr = [e.x - c.x, e.y - c.y, e.z - c.z];
+		return unit([pu[1] * pr[2] - pu[2] * pr[1], pu[2] * pr[0] - pu[0] * pr[2], pu[0] * pr[1] - pu[1] * pr[0]]);
 	};
 
 	// Colour: bands placed in widths back from the tip. Each boundary bows
@@ -330,7 +373,7 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 	const colourAt = (f: Frame, rho: number) => {
 		let c = baseColour(f.u, rho);
 		let n = normalAt(f, rho);
-		if (n[2] < 0) {
+		if (dot(n, toViewer) < 0) {
 			n = n.map((v) => -v);
 			c = mix(c, BACK_TINT, 0.15);
 		}
@@ -359,13 +402,15 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 
 	// Rounded root: from one edge round the back to the other (ends excluded).
 	const rootCap = (f: Frame): Pt[] => {
-		const h = f.hw * f.cos;
+		const r = at(f, -1);
+		const l = at(f, 1);
+		const m = { x: (r.x + l.x) / 2, y: (r.y + l.y) / 2 };
 		const out: Pt[] = [];
 		for (let i = 1; i < 16; i++) {
 			const al = (Math.PI * i) / 16;
 			out.push({
-				x: f.c.x + f.t.y * h * Math.cos(al) - f.t.x * f.hw * Math.sin(al) * 0.8,
-				y: f.c.y - f.t.x * h * Math.cos(al) - f.t.y * f.hw * Math.sin(al) * 0.8,
+				x: m.x + (r.x - m.x) * Math.cos(al) - f.t.x * f.hw * Math.sin(al) * 0.8,
+				y: m.y + (r.y - m.y) * Math.cos(al) - f.t.y * f.hw * Math.sin(al) * 0.8,
 			});
 		}
 		return out;
@@ -376,7 +421,7 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		const w = f.hw * 2;
 		const l = at(f, 1);
 		const r = at(f, -1);
-		const notch = { x: f.c.x - f.t.x * o.fork * w, y: f.c.y - f.t.y * o.fork * w };
+		const notch = { x: (l.x + r.x) / 2 - f.t.x * o.fork * w, y: (l.y + r.y) / 2 - f.t.y * o.fork * w };
 		const reach = w * (0.3 + 0.2 * o.fork);
 		const lift = reach + o.fork * w;
 		const out: Pt[] = [];
@@ -406,10 +451,10 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 	const rhos = Array.from({ length: STRIPS + 1 }, (_, j) => -1 + (2 * j) / STRIPS);
 
 	// Where band boundary `edge` (in widths from the tip) crosses the ribbon,
-	// bowed toward the tip in the middle. Runs a little past both edges.
-	const boundary = (edge: number): Pt[] =>
+	// bowed toward the tip in the middle. Runs from `-extent` to `extent` across.
+	const boundary = (edge: number, extent: number): Pt[] =>
 		Array.from({ length: 17 }, (_, i) => {
-			const rho = -1.4 + (2.8 * i) / 16;
+			const rho = -extent + (2 * extent * i) / 16;
 			const fromTip = edge - o.bandCurve * Math.max(0, 1 - rho * rho);
 			return at(frame(Math.min(1, Math.max(0, 1 - (fromTip * T) / L))), rho);
 		});
@@ -426,21 +471,35 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		const left = fs.map((f) => at(f, 1));
 		const right = fs.map((f) => at(f, -1));
 		const shape = [...left, ...(tip ?? []), ...right.slice().reverse(), ...(root ?? [])];
-		const back = frame((a + b) / 2).cos < 0;
+		const back = frame((a + b) / 2).face < 0;
 		const tone = (rgb: number[]) => toHex(back ? mix(rgb, BACK_TINT, 0.15) : rgb);
 
 		const id = `${ID_PREFIX}${++uid}`;
 		const shapeD = d(shape);
 		let inner = `<path d="${shapeD}" fill="${tone(bands[0]?.rgb ?? WHITE)}"/>`;
-		// Bands that reach into this stretch.
-		const reach = (fromTip: number) => 1 - (fromTip * T) / L;
+		// Bands that reach into this stretch. Each band's shape runs from one
+		// curved boundary to the next along both sides of the ribbon (a little
+		// outside it), so it follows the ribbon round any bend; the last one
+		// carries on past the tip.
+		const reach = (fromTip: number) => Math.min(1, Math.max(0, 1 - (fromTip * T) / L));
+		const SIDE = 1.3;
+		const side = (u1: number, u2: number, rho: number) => between(u1, u2).map((u) => at(frame(u), rho));
 		const overlays: string[] = [];
 		for (let i = 1; i < bands.length; i++) {
 			const start = (bands[i - 1].fromTip + bands[i].fromTip) / 2;
-			const end = i + 1 < bands.length ? (bands[i].fromTip + bands[i + 1].fromTip) / 2 : -2;
-			if (reach(start) - (o.bandCurve * T) / L > b || reach(end) < a) continue;
-			const tail = end > -2 ? boundary(end).reverse() : [at(frame(1), 1.4), shift(at(frame(1), 1.4), last.t, 3 * T), shift(at(frame(1), -1.4), last.t, 3 * T), at(frame(1), -1.4)];
-			overlays.push(`<path d="${d([...boundary(start), ...tail], true, false)}" fill="${tone(bands[i].rgb)}"/>`);
+			const isLast = i + 1 >= bands.length;
+			const end = isLast ? 0 : (bands[i].fromTip + bands[i + 1].fromTip) / 2;
+			const uStart = reach(start);
+			const uEnd = isLast ? 1 : reach(end);
+			if (uStart - (o.bandCurve * T) / L > b || uEnd < a) continue;
+			const pts: Pt[] = [...boundary(start, SIDE)];
+			pts.push(...side(uStart, uEnd, SIDE));
+			if (isLast) {
+				const f = frame(1);
+				pts.push(shift(at(f, SIDE), f.t, 3 * T), shift(at(f, -SIDE), f.t, 3 * T));
+			} else pts.push(...boundary(end, SIDE).reverse());
+			pts.push(...side(uStart, uEnd, -SIDE).reverse());
+			overlays.push(`<path d="${d(pts, true, false)}" fill="${tone(bands[i].rgb)}"/>`);
 		}
 		const blur = o.blend * T * 0.18;
 		let defs = `<clipPath id="${id}"><path d="${shapeD}"/></clipPath>`;
@@ -476,9 +535,38 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 				items.push({ z: pts.reduce((s, p) => s + p.z, 0) / 4, i, pts, colour: colourAt(fm, (rhos[j] + rhos[j + 1]) / 2), edge });
 			}
 		}
+		// The fold: where the cloth turns edge-on to the viewer, its surface
+		// curves out of sight, and that line is outlined like an edge.
+		const FOLD_SAMPLES = 16;
+		const folds = fs.map((f) => {
+			const out: number[] = [];
+			let prev = 0;
+			for (let j = 0; j <= FOLD_SAMPLES; j++) {
+				const rho = -1 + (2 * j) / FOLD_SAMPLES;
+				const g = dot(normalAt(f, rho), toViewer);
+				if (j > 0 && Math.sign(g) !== Math.sign(prev) && g !== 0) {
+					const r0 = rho - 2 / FOLD_SAMPLES;
+					out.push(r0 + ((2 / FOLD_SAMPLES) * prev) / (prev - g));
+				}
+				prev = g;
+			}
+			return out;
+		});
+		for (let i = 0; i < fs.length - 1; i++) {
+			for (const rho of folds[i]) {
+				// Join to the nearest fold point on the next cross-section.
+				let best: number | null = null;
+				for (const r2 of folds[i + 1]) if (best === null || Math.abs(r2 - rho) < Math.abs(best - rho)) best = r2;
+				if (best === null || Math.abs(best - rho) > 0.5) continue;
+				const p1 = at(fs[i], rho);
+				const p2 = at(fs[i + 1], best);
+				items.push({ z: (p1.z + p2.z) / 2 + 0.02 * fs[i].hw, i, pts: [], colour: '', edge: [p1, p2] });
+			}
+		}
+
 		items.sort((p, q) => p.z - q.z || p.i - q.i);
 		for (const it of items) {
-			fill(it.pts, it.colour);
+			if (it.pts.length) fill(it.pts, it.colour);
 			if (it.edge) line(it.edge);
 		}
 	};
