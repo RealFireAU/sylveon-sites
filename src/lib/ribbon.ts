@@ -32,6 +32,8 @@ export interface RibbonOptions {
 	waves: number;
 	/** How much wider the tip is than the rest: 0.3 = 30% wider. */
 	flare: number;
+	/** How much narrower the root is: 0.3 = starts at 70% width. */
+	taper: number;
 	/** Depth of the swallowtail notch, as a fraction of the tip's width. */
 	fork: number;
 	/** Direction the ribbon leaves its root, in degrees (0 = right, 90 = down). */
@@ -44,6 +46,8 @@ export interface RibbonOptions {
 	bands: RibbonBand[];
 	/** How far colours fade into each other, in ribbon widths. */
 	blend: number;
+	/** How far each band boundary bows toward the tip in the middle, in ribbon widths. */
+	bandCurve: number;
 }
 
 export const SYLVEON_BANDS: RibbonBand[] = [
@@ -62,17 +66,19 @@ export const DEFAULT_RIBBON: RibbonOptions = {
 	length: 640,
 	thickness: 54,
 	twists: 1,
-	twistLength: 3.5,
+	twistLength: 6,
 	twistJitter: 0.4,
 	curl: 0.45,
 	waves: 0.7,
 	flare: 0.3,
+	taper: 0.25,
 	fork: 0.42,
 	angle: 0,
 	outline: 2.5,
 	seed: 1,
 	bands: SYLVEON_BANDS,
 	blend: 0.3,
+	bandCurve: 0.35,
 };
 
 /** Ranges the randomiser and the ribbon maker's sliders use: [min, max, step]. */
@@ -80,15 +86,17 @@ export const RIBBON_RANGES = {
 	length: [150, 1200, 10],
 	thickness: [10, 120, 1],
 	twists: [0, 5, 1],
-	twistLength: [1.5, 7, 0.1],
+	twistLength: [1.5, 12, 0.1],
 	twistJitter: [0, 0.9, 0.05],
 	curl: [0, 1, 0.01],
 	waves: [0.3, 3, 0.05],
 	flare: [0, 0.8, 0.05],
+	taper: [0, 0.8, 0.05],
 	fork: [0, 0.9, 0.05],
 	angle: [-180, 180, 1],
 	outline: [0, 8, 0.25],
 	blend: [0, 2, 0.05],
+	bandCurve: [0, 1.5, 0.05],
 } as const satisfies Partial<Record<keyof RibbonOptions, readonly [number, number, number]>>;
 
 export type RibbonRangeKey = keyof typeof RIBBON_RANGES;
@@ -97,11 +105,12 @@ type Ranges = Partial<Record<RibbonRangeKey, readonly [number, number]>>;
 /** Narrower ranges for random ribbons: what looks good, rather than all that's possible. */
 const RANDOM_RANGES: Ranges = {
 	thickness: [28, 64],
-	twists: [0, 2.49],
-	twistLength: [2.8, 4.8],
+	twists: [0.6, 2.49],
+	twistLength: [5, 8],
 	curl: [0.2, 0.65],
 	waves: [0.35, 0.95],
 	flare: [0.2, 0.45],
+	taper: [0.15, 0.35],
 	fork: [0.32, 0.5],
 };
 
@@ -142,6 +151,7 @@ export function randomRibbon(seed: number, fixed: Partial<RibbonOptions> = {}, r
 		curl: round2(pick('curl')),
 		waves: round2(pick('waves')),
 		flare: round2(pick('flare')),
+		taper: round2(pick('taper')),
 		fork: round2(pick('fork')),
 		angle: Math.round(pick('angle')),
 		outline: Math.max(1.5, round2(thickness / 20)),
@@ -155,19 +165,42 @@ interface Pt {
 	y: number;
 }
 
-interface Sample {
+interface Pt3 extends Pt {
+	/** Depth toward the viewer. */
+	z: number;
+}
+
+/** A cross-section of the ribbon at fraction u along it. */
+interface Frame {
 	u: number;
 	c: Pt;
-	/** Unit tangent and normal. */
+	/** Unit tangent. */
 	t: Pt;
-	n: Pt;
-	/** Signed half-width across the ribbon: its sign says which face shows. */
-	h: number;
-	/** Half-width foreshortened along the ribbon, so a twist turns on a slant. */
-	k: number;
-	/** cos of the twist phase: 1 or −1 lying flat, 0 edge-on. */
+	/** Half the width. */
+	hw: number;
+	/** cos and sin of the twist phase: (±1, 0) lying flat, (0, ±1) edge-on. */
 	cos: number;
+	sin: number;
+	/** How fast the phase changes, per px. */
+	dphi: number;
 }
+
+/** How depth shows on screen: a turning edge swings up and to the right. */
+const OBLIQUE = { x: 0.3, y: -0.35 };
+/** Ids for clip paths and filters: a fresh prefix per page load keeps them unique. */
+const ID_PREFIX = 'rb' + Math.random().toString(36).slice(2, 7);
+let uid = 0;
+const shift = (p: Pt, t: Pt, by: number): Pt => ({ x: p.x + t.x * by, y: p.y + t.y * by });
+const unit = (v: number[]) => {
+	const m = Math.hypot(...v) || 1;
+	return v.map((x) => x / m);
+};
+const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const LIGHT = unit([-0.4, -0.7, 0.6]);
+const HALF = unit([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
+const SHEEN0 = Math.pow(HALF[2], 24);
+const SHADOW = [140, 104, 140];
+const WHITE = [255, 255, 255];
 
 export interface RibbonGeometry {
 	/** SVG markup for the ribbon, root at (0, 0). */
@@ -190,7 +223,9 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 	// The ribbon keeps its width, then widens over the last couple of widths
 	// into the fork.
 	const flareStart = Math.max(0, 1 - (2.2 * T) / L);
-	const width = (u: number) => T * (1 + o.flare * smooth((u - flareStart) / (1 - flareStart || 1)));
+	// It also starts narrower at the root and widens over the first stretch.
+	const width = (u: number) =>
+		T * (1 - o.taper * (1 - smooth(u / 0.4))) * (1 + o.flare * smooth((u - flareStart) / (1 - flareStart || 1)));
 
 	// Centreline heading: the start angle plus one broad sweep and a smaller
 	// one, with random frequency and phase, so every seed curves its own way.
@@ -216,10 +251,12 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 
 	// Twists. The phase is a staircase: it holds at kπ while the ribbon lies
 	// flat, then rises by π over a twist zone twistLength widths long. Twists
-	// keep clear of both ends, and twistJitter shuffles where each one falls.
+	// finish before the fork, and twistJitter shuffles where each one falls.
 	const zoneHalf = (Math.max(0.5, o.twistLength) * T) / 2 / L;
-	const usable = [0.08, flareStart - zoneHalf];
-	const maxTwists = Math.max(0, Math.floor((usable[1] - usable[0]) / (2 * zoneHalf * 1.1)));
+	const usable = [0.03 + zoneHalf * 0.4, 1 - (0.9 * T) / L - zoneHalf];
+	// Short of room, a twist may tighten to about half its length before it
+	// is dropped.
+	const maxTwists = Math.max(0, Math.floor((usable[1] - usable[0]) / (zoneHalf * 1.15)));
 	const twists = Math.max(0, Math.min(maxTwists, Math.round(o.twists)));
 	const spacing = (usable[1] - usable[0]) / Math.max(1, twists);
 	const zone = Math.min(zoneHalf, spacing * 0.48);
@@ -233,15 +270,6 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		return Math.PI * p;
 	};
 
-	// How far a twist turns on a slant. Tight twists would fold back past
-	// themselves, so the slant shrinks to fit.
-	let slant = 0.5;
-	for (let i = 0; i < 200; i++) {
-		const u = i / 200;
-		const rate = Math.abs(phase(u + 0.0025) - phase(u)) / (0.0025 * L);
-		slant = Math.min(slant, 0.45 / Math.max(1e-6, rate * (width(u) / 2)));
-	}
-
 	// Integrate the centreline on a fine grid.
 	const N = Math.max(80, Math.ceil(L / 2.5));
 	const grid: Pt[] = [{ x: 0, y: 0 }];
@@ -250,85 +278,45 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		const p = grid[i - 1];
 		grid.push({ x: p.x + (Math.cos(a) * L) / N, y: p.y + (Math.sin(a) * L) / N });
 	}
-	const sample = (u: number): Sample => {
+
+	// The ribbon in 3D: at each point along it, the cross-section turns about
+	// the centreline by the twist phase, then everything is drawn from a
+	// slightly oblique view so a turning edge swings in front of the other.
+	const frame = (u: number): Frame => {
 		const f = Math.min(N, Math.max(0, u * N));
 		const i = Math.min(N - 1, Math.floor(f));
 		const k = f - i;
-		const c = { x: grid[i].x + (grid[i + 1].x - grid[i].x) * k, y: grid[i].y + (grid[i + 1].y - grid[i].y) * k };
 		const a = heading(u);
-		const t = { x: Math.cos(a), y: Math.sin(a) };
 		const ph = phase(u);
-		const cos = Math.cos(ph);
-		const w = width(u) / 2;
-		return { u, c, t, n: { x: -t.y, y: t.x }, h: w * cos, k: w * slant * Math.sin(ph), cos };
+		return {
+			u,
+			c: { x: grid[i].x + (grid[i + 1].x - grid[i].x) * k, y: grid[i].y + (grid[i + 1].y - grid[i].y) * k },
+			t: { x: Math.cos(a), y: Math.sin(a) },
+			hw: width(u) / 2,
+			cos: Math.cos(ph),
+			sin: Math.sin(ph),
+			dphi: (phase(Math.min(1, u + 1e-3)) - phase(Math.max(0, u - 1e-3))) / (2e-3 * L),
+		};
+	};
+	/** Point at `rho` across the ribbon (−1 one edge, 1 the other), projected. */
+	const at = (f: Frame, rho: number): Pt3 => {
+		const r = rho * f.hw;
+		const nx = -f.t.y;
+		const ny = f.t.x;
+		const z = f.sin * r;
+		return { x: f.c.x + nx * f.cos * r + OBLIQUE.x * z, y: f.c.y + ny * f.cos * r + OBLIQUE.y * z, z };
+	};
+	/** Surface normal there. A twisted strip is a helicoid, so it varies across the width too. */
+	const normalAt = (f: Frame, rho: number): number[] => {
+		const r = rho * f.hw;
+		return unit([f.t.y * f.sin - r * f.dphi * f.t.x, -f.t.x * f.sin - r * f.dphi * f.t.y, f.cos]);
 	};
 
-	// Pinch points, where the ribbon is edge-on: the phase crosses (k + ½)π.
-	const pinches = centres.slice().sort((a, b) => a - b);
-
-	const left = (p: Sample) => ({ x: p.c.x + p.n.x * p.h + p.t.x * p.k, y: p.c.y + p.n.y * p.h + p.t.y * p.k });
-	const right = (p: Sample) => ({ x: p.c.x - p.n.x * p.h - p.t.x * p.k, y: p.c.y - p.n.y * p.h - p.t.y * p.k });
-
-	const steps = Array.from({ length: N + 1 }, (_, i) => i / N);
-	const between = (a: number, b: number) => [a, ...steps.filter((u) => u > a && u < b), b];
-
-	// Polygon for the stretch [a, b], with the rounded root and the forked tip
-	// added when the stretch reaches an end.
-	const polygon = (a: number, b: number): Pt[] => {
-		const ss = between(a, b).map(sample);
-		const pts: Pt[] = ss.map(left);
-		if (b >= 1) {
-			// Swallowtail: each prong carries on from its edge, rounds over and
-			// sweeps back into the notch, so the tips are soft, not spiky.
-			const e = ss[ss.length - 1];
-			const w = Math.abs(e.h) * 2;
-			const notch = { x: e.c.x - e.t.x * o.fork * w, y: e.c.y - e.t.y * o.fork * w };
-			const reach = w * (0.3 + 0.2 * o.fork);
-			// A cubic from the edge's end to the notch: both handles sit ahead of
-			// the ribbon, so each prong rounds over in a soft dome.
-			const prong = (from: Pt, to: Pt, out: boolean) => {
-				const edge = out ? from : to;
-				const c1 = { x: edge.x + e.t.x * reach, y: edge.y + e.t.y * reach };
-				const lift = reach + o.fork * w;
-				const c2 = {
-					x: notch.x + (edge.x - notch.x) * 0.3 + e.t.x * lift,
-					y: notch.y + (edge.y - notch.y) * 0.3 + e.t.y * lift,
-				};
-				const [p1, p2] = out ? [c1, c2] : [c2, c1];
-				for (let i = 1; i < 16; i++) {
-					const q = i / 16;
-					const m = 1 - q;
-					pts.push({
-						x: m * m * m * from.x + 3 * m * m * q * p1.x + 3 * m * q * q * p2.x + q * q * q * to.x,
-						y: m * m * m * from.y + 3 * m * m * q * p1.y + 3 * m * q * q * p2.y + q * q * q * to.y,
-					});
-				}
-			};
-			prong(left(e), notch, true);
-			pts.push(notch);
-			prong(notch, right(e), false);
-		}
-		for (let i = ss.length - 1; i >= 0; i--) pts.push(right(ss[i]));
-		if (a <= 0) {
-			const s0 = ss[0];
-			const rad = Math.abs(s0.h);
-			for (let i = 1; i < 16; i++) {
-				const al = (Math.PI * i) / 16;
-				pts.push({
-					x: s0.c.x - s0.n.x * s0.h * Math.cos(al) - s0.t.x * rad * Math.sin(al) * 0.8,
-					y: s0.c.y - s0.n.y * s0.h * Math.cos(al) - s0.t.y * rad * Math.sin(al) * 0.8,
-				});
-			}
-		}
-		return pts;
-	};
-	const d = (pts: Pt[]) => 'M' + pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L') + 'Z';
-
-	// Colour along the ribbon: bands placed in widths back from the tip, each
-	// fading into the next over `blend` widths.
+	// Colour: bands placed in widths back from the tip. Each boundary bows
+	// toward the tip in the middle of the ribbon, and fades over `blend`.
 	const bands = [...o.bands].sort((a, b) => b.fromTip - a.fromTip).map((b) => ({ ...b, rgb: toRgb(b.color) }));
-	const baseColour = (u: number): number[] => {
-		const fromTip = ((1 - u) * L) / T;
+	const baseColour = (u: number, rho: number): number[] => {
+		const fromTip = ((1 - u) * L) / T + o.bandCurve * (1 - rho * rho);
 		let c = bands[0]?.rgb ?? [255, 255, 255];
 		for (let i = 1; i < bands.length; i++) {
 			const edge = (bands[i - 1].fromTip + bands[i].fromTip) / 2;
@@ -337,58 +325,186 @@ export function ribbonGeometry(o: RibbonOptions): RibbonGeometry {
 		}
 		return c;
 	};
-	// The back face leans mauve; any part turning away from the viewer is
-	// shaded a little, so a twist reads as a curved surface.
-	const colour = (s: Sample) => {
-		let c = baseColour(s.u);
-		if (s.cos < 0) c = mix(c, BACK_TINT, 0.2);
-		c = mix(c, BACK_TINT, 0.4 * (1 - Math.abs(s.cos)));
-		return toHex(c);
+	// Lit from the upper left: the back face leans mauve, surfaces turning
+	// from the light fall into shadow, and satin catches a sheen.
+	const colourAt = (f: Frame, rho: number) => {
+		let c = baseColour(f.u, rho);
+		let n = normalAt(f, rho);
+		if (n[2] < 0) {
+			n = n.map((v) => -v);
+			c = mix(c, BACK_TINT, 0.15);
+		}
+		const lit = Math.max(0, dot(n, LIGHT)) / LIGHT[2];
+		c = lit < 1 ? mix(c, SHADOW, (1 - lit) * 0.4) : mix(c, WHITE, Math.min(1, lit - 1) * 0.5);
+		const sheen = Math.max(0, Math.pow(Math.max(0, dot(n, HALF)), 24) - SHEEN0) / (1 - SHEEN0);
+		return toHex(mix(c, WHITE, sheen * 0.6));
 	};
 
-	// One lobe per stretch between pinches; drawn root first so later lobes
-	// lie on top where the ribbon crosses itself. Inside a lobe, the fill is
-	// cut into slices of one colour each, merged where neighbours match.
-	const cuts = [0, ...pinches, 1];
+	const steps = Array.from({ length: N + 1 }, (_, i) => i / N);
+	const between = (a: number, b: number) => [a, ...steps.filter((u) => u > a && u < b), b];
+
 	const parts: string[] = [];
-	let minX = Infinity;
-	let minY = Infinity;
-	let maxX = -Infinity;
-	let maxY = -Infinity;
-	for (let i = 0; i < cuts.length - 1; i++) {
-		const a = cuts[i];
-		const b = cuts[i + 1];
-		const us = between(a, b);
-		const fills: string[] = [];
-		let start = us[0];
-		let current = colour(sample((us[0] + us[1]) / 2));
-		for (let j = 1; j < us.length; j++) {
-			const next = j < us.length - 1 ? colour(sample((us[j] + us[j + 1]) / 2)) : null;
-			if (next !== current) {
-				// Each slice reaches a hair into the next, so no seam shows.
-				const end = j < us.length - 1 ? Math.min(b, us[j] + 0.25 / N) : us[j];
-				fills.push(`<path d="${d(polygon(start, end))}" fill="${current}"/>`);
-				start = us[j];
-				if (next) current = next;
-			}
-		}
-		const outline = polygon(a, b);
-		for (const p of outline) {
-			minX = Math.min(minX, p.x);
-			minY = Math.min(minY, p.y);
-			maxX = Math.max(maxX, p.x);
-			maxY = Math.max(maxY, p.y);
-		}
-		parts.push(`<g>${fills.join('')}</g>`);
+	const all: Pt[] = [];
+	const d = (pts: Pt[], close = true, track = true) => {
+		if (track) all.push(...pts);
+		return 'M' + pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L') + (close ? 'Z' : '');
+	};
+	const fill = (pts: Pt[], colour: string) => parts.push(`<path d="${d(pts)}" fill="${colour}" stroke="${colour}" stroke-width=".6"/>`);
+	const line = (pts: Pt[], close = false) => {
 		if (o.outline > 0)
 			parts.push(
-				`<path d="${d(outline)}" fill="none" stroke="${OUTLINE_COLOR}" stroke-width="${o.outline}" stroke-linejoin="round" stroke-linecap="round"/>`,
+				`<path d="${d(pts, close)}" fill="none" stroke="${OUTLINE_COLOR}" stroke-width="${o.outline}" stroke-linecap="round" stroke-linejoin="round"/>`,
 			);
+	};
+
+	// Rounded root: from one edge round the back to the other (ends excluded).
+	const rootCap = (f: Frame): Pt[] => {
+		const h = f.hw * f.cos;
+		const out: Pt[] = [];
+		for (let i = 1; i < 16; i++) {
+			const al = (Math.PI * i) / 16;
+			out.push({
+				x: f.c.x + f.t.y * h * Math.cos(al) - f.t.x * f.hw * Math.sin(al) * 0.8,
+				y: f.c.y - f.t.x * h * Math.cos(al) - f.t.y * f.hw * Math.sin(al) * 0.8,
+			});
+		}
+		return out;
+	};
+	// Swallowtail: each prong carries on from its edge, rounds over in a soft
+	// dome and sweeps back into the notch (ends excluded).
+	const forkTip = (f: Frame): Pt[] => {
+		const w = f.hw * 2;
+		const l = at(f, 1);
+		const r = at(f, -1);
+		const notch = { x: f.c.x - f.t.x * o.fork * w, y: f.c.y - f.t.y * o.fork * w };
+		const reach = w * (0.3 + 0.2 * o.fork);
+		const lift = reach + o.fork * w;
+		const out: Pt[] = [];
+		const prong = (from: Pt, to: Pt, edge: Pt, first: boolean) => {
+			const c1 = { x: edge.x + f.t.x * reach, y: edge.y + f.t.y * reach };
+			const c2 = {
+				x: notch.x + (edge.x - notch.x) * 0.3 + f.t.x * lift,
+				y: notch.y + (edge.y - notch.y) * 0.3 + f.t.y * lift,
+			};
+			const [p1, p2] = first ? [c1, c2] : [c2, c1];
+			for (let i = 1; i < 16; i++) {
+				const q = i / 16;
+				const m = 1 - q;
+				out.push({
+					x: m * m * m * from.x + 3 * m * m * q * p1.x + 3 * m * q * q * p2.x + q * q * q * to.x,
+					y: m * m * m * from.y + 3 * m * m * q * p1.y + 3 * m * q * q * p2.y + q * q * q * to.y,
+				});
+			}
+		};
+		prong(l, notch, l, true);
+		out.push(notch);
+		prong(notch, r, r, false);
+		return out;
+	};
+
+	const STRIPS = 6;
+	const rhos = Array.from({ length: STRIPS + 1 }, (_, j) => -1 + (2 * j) / STRIPS);
+
+	// Where band boundary `edge` (in widths from the tip) crosses the ribbon,
+	// bowed toward the tip in the middle. Runs a little past both edges.
+	const boundary = (edge: number): Pt[] =>
+		Array.from({ length: 17 }, (_, i) => {
+			const rho = -1.4 + (2.8 * i) / 16;
+			const fromTip = edge - o.bandCurve * Math.max(0, 1 - rho * rho);
+			return at(frame(Math.min(1, Math.max(0, 1 - (fromTip * T) / L))), rho);
+		});
+
+	// A stretch where the ribbon lies flat: one shape in the base colour, the
+	// curved bands laid over it, softened and clipped to the ribbon, then the
+	// outline. Lying flat, nothing in it overlaps, so no sorting is needed.
+	const flat = (a: number, b: number) => {
+		const fs = between(a, b).map(frame);
+		const first = fs[0];
+		const last = fs[fs.length - 1];
+		const root = a <= 0 ? rootCap(first) : null;
+		const tip = b >= 1 ? forkTip(last) : null;
+		const left = fs.map((f) => at(f, 1));
+		const right = fs.map((f) => at(f, -1));
+		const shape = [...left, ...(tip ?? []), ...right.slice().reverse(), ...(root ?? [])];
+		const back = frame((a + b) / 2).cos < 0;
+		const tone = (rgb: number[]) => toHex(back ? mix(rgb, BACK_TINT, 0.15) : rgb);
+
+		const id = `${ID_PREFIX}${++uid}`;
+		const shapeD = d(shape);
+		let inner = `<path d="${shapeD}" fill="${tone(bands[0]?.rgb ?? WHITE)}"/>`;
+		// Bands that reach into this stretch.
+		const reach = (fromTip: number) => 1 - (fromTip * T) / L;
+		const overlays: string[] = [];
+		for (let i = 1; i < bands.length; i++) {
+			const start = (bands[i - 1].fromTip + bands[i].fromTip) / 2;
+			const end = i + 1 < bands.length ? (bands[i].fromTip + bands[i + 1].fromTip) / 2 : -2;
+			if (reach(start) - (o.bandCurve * T) / L > b || reach(end) < a) continue;
+			const tail = end > -2 ? boundary(end).reverse() : [at(frame(1), 1.4), shift(at(frame(1), 1.4), last.t, 3 * T), shift(at(frame(1), -1.4), last.t, 3 * T), at(frame(1), -1.4)];
+			overlays.push(`<path d="${d([...boundary(start), ...tail], true, false)}" fill="${tone(bands[i].rgb)}"/>`);
+		}
+		const blur = o.blend * T * 0.18;
+		let defs = `<clipPath id="${id}"><path d="${shapeD}"/></clipPath>`;
+		if (overlays.length) {
+			if (blur > 0.2) {
+				defs += `<filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${blur.toFixed(1)}"/></filter>`;
+				inner += `<g filter="url(#${id}b)">${overlays.join('')}</g>`;
+			} else inner += overlays.join('');
+		}
+		parts.push(`<defs>${defs}</defs><g clip-path="url(#${id})">${inner}</g>`);
+
+		if (root && tip) line(shape, true);
+		else if (tip) line([...left, ...tip, ...right.reverse()]);
+		else if (root) line([...right.reverse(), ...root, ...left]);
+		else {
+			line(left);
+			line(right);
+		}
+	};
+
+	// A twist: small patches drawn back to front, so the edge swinging toward
+	// the viewer covers the far side, each outer patch with its bit of outline.
+	const twist = (a: number, b: number) => {
+		const fs = between(a, b)
+			.filter((_, i, arr) => i % 2 === 0 || i === arr.length - 1)
+			.map(frame);
+		const items: { z: number; i: number; pts: Pt3[]; colour: string; edge: Pt[] | null }[] = [];
+		for (let i = 0; i < fs.length - 1; i++) {
+			const fm = frame((fs[i].u + fs[i + 1].u) / 2);
+			for (let j = 0; j < STRIPS; j++) {
+				const pts = [at(fs[i], rhos[j]), at(fs[i + 1], rhos[j]), at(fs[i + 1], rhos[j + 1]), at(fs[i], rhos[j + 1])];
+				const edge = j === 0 ? [pts[0], pts[1]] : j === STRIPS - 1 ? [pts[3], pts[2]] : null;
+				items.push({ z: pts.reduce((s, p) => s + p.z, 0) / 4, i, pts, colour: colourAt(fm, (rhos[j] + rhos[j + 1]) / 2), edge });
+			}
+		}
+		items.sort((p, q) => p.z - q.z || p.i - q.i);
+		for (const it of items) {
+			fill(it.pts, it.colour);
+			if (it.edge) line(it.edge);
+		}
+	};
+
+	// Flat stretches and twists in order along the ribbon, so where it
+	// crosses itself the later part lies on top.
+	const zones = centres
+		.slice()
+		.sort((p, q) => p - q)
+		.map((c) => [Math.max(0, c - zone), Math.min(1, c + zone)] as const);
+	let u0 = 0;
+	for (const [za, zb] of zones) {
+		if (za > u0) flat(u0, za);
+		twist(Math.max(u0, za), zb);
+		u0 = zb;
 	}
+	flat(u0, 1);
+
 	const pad = o.outline / 2 + 1;
+	const xs = all.map((p) => p.x);
+	const ys = all.map((p) => p.y);
+	const minX = Math.min(...xs);
+	const minY = Math.min(...ys);
 	return {
 		markup: parts.join(''),
-		bbox: { x: minX - pad, y: minY - pad, width: maxX - minX + 2 * pad, height: maxY - minY + 2 * pad },
+		bbox: { x: minX - pad, y: minY - pad, width: Math.max(...xs) - minX + 2 * pad, height: Math.max(...ys) - minY + 2 * pad },
 	};
 }
 

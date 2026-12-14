@@ -13,10 +13,12 @@ const labels: Record<keyof typeof RIBBON_RANGES, string> = {
 	curl: 'Curl',
 	waves: 'Bends',
 	flare: 'Flare toward tip',
+	taper: 'Taper at root',
 	fork: 'Fork depth',
 	angle: 'Direction',
 	outline: 'Outline',
 	blend: 'Colour fade',
+	bandCurve: 'Band curve',
 };
 const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 ---
@@ -34,6 +36,9 @@ const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 				grid-template-columns: 300px 1fr;
 				gap: 1.5em;
 				align-items: start;
+			}
+			.maker > * {
+				min-width: 0;
 			}
 			@media (max-width: 800px) {
 				.maker {
@@ -103,6 +108,7 @@ const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 				background: rgb(var(--gray-light));
 				font-size: 0.7em;
 				white-space: pre-wrap;
+				overflow-wrap: anywhere;
 				margin: 0;
 			}
 			.lock {

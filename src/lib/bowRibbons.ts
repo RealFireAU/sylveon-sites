@@ -18,10 +18,11 @@ export const BOW_RIBBON_RANGES: Ranges = {
 	length: [520, 820],
 	thickness: [48, 62],
 	twists: [0.5, 2.49],
-	twistLength: [3, 5],
+	twistLength: [5.5, 8],
 	curl: [0.3, 0.7],
 	waves: [0.35, 0.9],
 	flare: [0.25, 0.45],
+	taper: [0.3, 0.45],
 	fork: [0.32, 0.48],
 	angle: [10, 80],
 };

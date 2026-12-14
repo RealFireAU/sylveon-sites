@@ -18,7 +18,7 @@ All page and post content is placeholder copy, marked as such, to be replaced be
 
 ## Ribbons
 
-Ribbons are drawn from parameters, not fixed artwork. `src/lib/ribbon.ts` builds a ribbon from length, thickness, twists, twist spacing, curl, bends, flare, fork depth, direction and outline, plus a seed: the same seed always gives the same ribbon.
+Ribbons are drawn from parameters, not fixed artwork. `src/lib/ribbon.ts` models each ribbon as a lit 3D strip: length, thickness, root taper, tip flare, fork depth, twists (count, length, spacing), curl, bends, direction, outline, colour fade and band curve, plus a seed. The same seed always gives the same ribbon.
 
 - `<Ribbon />` (`src/components/Ribbon.astro`) renders one as inline SVG at build time. Pass any option as a prop; add `random` to roll the rest from `seed`.
 - `<BowRibbons />` is the bow with a pair of long ribbons trailing from its knot. They re-roll on every visit and when the bow is clicked. Their ranges are in `src/lib/bowRibbons.ts`.
