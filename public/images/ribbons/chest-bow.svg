@@ -1,16 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Chest bow">
 	<!-- Original chest-bow mark for the fan site (not official artwork) -->
 	<defs>
-		<path id="cb-left" d="M100 50C84 30 48 14 24 18 8 21 4 40 6 58c2 22 12 44 30 50 22 7 50-2 64-16Z"/>
-		<path id="cb-right" d="M100 50c16-20 52-36 76-32 16 3 20 22 18 40-2 22-12 44-30 50-22 7-50-2-64-16Z"/>
-		<clipPath id="cb-clip"><use href="#cb-left"/><use href="#cb-right"/></clipPath>
+		<path id="cb-bow" d="M100 50C84 30 48 14 24 18 8 21 4 40 6 58c2 22 12 44 30 50 22 7 50-2 64-16C114 106 142 115 164 108 182 102 192 80 194 58 196 40 192 21 176 18 152 14 116 30 100 50Z"/>
+		<clipPath id="cb-clip"><use href="#cb-bow"/></clipPath>
 		<filter id="cb-soft" x="-20%" y="-20%" width="140%" height="140%">
 			<feGaussianBlur stdDeviation="4"/>
 		</filter>
 	</defs>
 	<g fill="#fff" stroke="#2e1628" stroke-width="3" stroke-linejoin="round">
-		<use href="#cb-left"/>
-		<use href="#cb-right"/>
+		<use href="#cb-bow"/>
 	</g>
 	<!-- pink heart showing through the bow -->
 	<g clip-path="url(#cb-clip)">
@@ -18,7 +16,6 @@
 	</g>
 	<!-- outline redrawn on top so the heart sits inside it -->
 	<g fill="none" stroke="#2e1628" stroke-width="3" stroke-linejoin="round">
-		<use href="#cb-left"/>
-		<use href="#cb-right"/>
+		<use href="#cb-bow"/>
 	</g>
 </svg>
