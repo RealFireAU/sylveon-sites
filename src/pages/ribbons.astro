@@ -8,6 +8,7 @@ const labels: Record<keyof typeof RIBBON_RANGES, string> = {
 	length: 'Length',
 	thickness: 'Thickness',
 	twists: 'Twists',
+	twistLength: 'Twist length (gentler)',
 	twistJitter: 'Twist spacing (uneven)',
 	curl: 'Curl',
 	waves: 'Bends',
@@ -15,6 +16,7 @@ const labels: Record<keyof typeof RIBBON_RANGES, string> = {
 	fork: 'Fork depth',
 	angle: 'Direction',
 	outline: 'Outline',
+	blend: 'Colour fade',
 };
 const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 ---
@@ -221,7 +223,7 @@ const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 			form.addEventListener('input', (e) => {
 				// Turning on the bow starts from a pair sized for it.
 				if ((e.target as HTMLInputElement).name === 'bow' && input('bow').checked)
-					write({ ...read(), length: 560, thickness: 42, twists: 2, angle: 70, outline: 4, curl: 0.3 });
+					write({ ...read(), length: 680, thickness: 56, twists: 1, angle: 50, outline: 3.5, curl: 0.5, waves: 0.6 });
 				render();
 			});
 			form.addEventListener('submit', (e) => e.preventDefault());
@@ -234,7 +236,7 @@ const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
 					const fixed: Partial<RibbonOptions> = {};
 					for (const k of keys) if ((form.querySelector(`[data-lock="${k}"]`) as HTMLInputElement).checked) fixed[k] = o[k];
 					const bow = input('bow').checked;
-					write(randomRibbon(seed, bow ? { outline: 4, ...fixed } : fixed, bow ? BOW_RIBBON_RANGES : {}));
+					write(randomRibbon(seed, bow ? { outline: 3.5, ...fixed } : fixed, bow ? BOW_RIBBON_RANGES : {}));
 				} else if (action === 'seed') write({ ...o, seed });
 				else if (action === 'reset') write(DEFAULT_RIBBON);
 				else if (action === 'copy') await navigator.clipboard?.writeText(propsText(o));

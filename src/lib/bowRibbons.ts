@@ -1,5 +1,5 @@
 /**
- * The bow with two long, twisting ribbons trailing from its knot. Each seed
+ * The bow with two long ribbons sweeping out from its knot. Each seed
  * gives a different pair; the home page renders seed 1 at build time and
  * re-rolls in the browser.
  */
@@ -9,24 +9,25 @@ import { randomRibbon, ribbonGeometry, rng, type RibbonRangeKey } from './ribbon
 export const BOW = { width: 300, height: 235, x: -139, y: -134 };
 
 /** The scene's fixed frame, so re-rolling never shifts the page layout. */
-export const SCENE = { x: -360, y: -140, width: 720, height: 640 };
+export const SCENE = { x: -620, y: -300, width: 1240, height: 780 };
 
 type Ranges = Partial<Record<RibbonRangeKey, readonly [number, number]>>;
 
 /** Ranges for ribbons hanging from the bow (the right-hand one; the left mirrors it). */
 export const BOW_RIBBON_RANGES: Ranges = {
-	length: [460, 680],
-	thickness: [36, 48],
-	twists: [1, 3.49],
-	curl: [0.15, 0.55],
-	waves: [0.8, 2.2],
-	flare: [0.1, 0.45],
-	fork: [0.35, 0.65],
-	angle: [55, 85],
+	length: [520, 820],
+	thickness: [48, 62],
+	twists: [0.5, 2.49],
+	twistLength: [3, 5],
+	curl: [0.3, 0.7],
+	waves: [0.35, 0.9],
+	flare: [0.25, 0.45],
+	fork: [0.32, 0.48],
+	angle: [10, 80],
 };
 
 const SIDES: Ranges[] = [
-	{ ...BOW_RIBBON_RANGES, angle: [95, 125] }, // left, trailing down and out
+	{ ...BOW_RIBBON_RANGES, angle: [100, 170] }, // left, sweeping out
 	{ ...BOW_RIBBON_RANGES }, // right
 ];
 
@@ -35,14 +36,18 @@ const MARGIN = 6;
 /** SVG markup for both ribbons, root at the knot. */
 export function bowRibbonsMarkup(seed: number): string {
 	const r = rng(seed);
-	return SIDES.map((ranges) => {
+	return SIDES.map((ranges, side) => {
 		// Try seeds until the ribbon fits the frame; keep the last try otherwise.
 		let markup = '';
-		for (let i = 0; i < 25; i++) {
-			const g = ribbonGeometry(randomRibbon(Math.floor(r() * 2 ** 31), { outline: 4 }, ranges));
+		for (let i = 0; i < 40; i++) {
+			const g = ribbonGeometry(randomRibbon(Math.floor(r() * 2 ** 31), { outline: 3.5 }, ranges));
 			markup = g.markup;
 			const b = g.bbox;
+			// Each ribbon keeps mostly to its own side, so the pair doesn't tangle.
+			const centre = b.x + b.width / 2;
+			const ownSide = side === 0 ? centre < -BOW.width / 4 : centre > BOW.width / 4;
 			if (
+				ownSide &&
 				b.x > SCENE.x + MARGIN &&
 				b.y > SCENE.y + MARGIN &&
 				b.x + b.width < SCENE.x + SCENE.width - MARGIN &&
