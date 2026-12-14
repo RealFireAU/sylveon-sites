@@ -1,0 +1,254 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { DEFAULT_RIBBON, RIBBON_RANGES, ribbonSvg } from '../lib/ribbon';
+
+const labels: Record<keyof typeof RIBBON_RANGES, string> = {
+	length: 'Length',
+	thickness: 'Thickness',
+	twists: 'Twists',
+	twistJitter: 'Twist spacing (uneven)',
+	curl: 'Curl',
+	waves: 'Bends',
+	flare: 'Flare toward tip',
+	fork: 'Fork depth',
+	angle: 'Direction',
+	outline: 'Outline',
+};
+const keys = Object.keys(RIBBON_RANGES) as (keyof typeof RIBBON_RANGES)[];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Ribbon maker" description="Tie your own Sylveon-style ribbon: length, thickness, twists and curl." />
+		<style>
+			main {
+				width: 1040px;
+			}
+			.maker {
+				display: grid;
+				grid-template-columns: 300px 1fr;
+				gap: 1.5em;
+				align-items: start;
+			}
+			@media (max-width: 800px) {
+				.maker {
+					grid-template-columns: 1fr;
+				}
+				.preview {
+					order: -1;
+				}
+			}
+			.controls label {
+				display: block;
+				font-size: 0.75em;
+				margin-bottom: 0.6em;
+			}
+			.controls .row {
+				display: flex;
+				justify-content: space-between;
+			}
+			.controls output {
+				font-variant-numeric: tabular-nums;
+				color: rgb(var(--gray));
+			}
+			.controls input[type='range'] {
+				width: 100%;
+				accent-color: var(--accent);
+			}
+			.controls input[type='number'] {
+				width: 8em;
+			}
+			.buttons {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5em;
+				margin: 1em 0;
+			}
+			button {
+				font: inherit;
+				font-size: 0.8em;
+				padding: 0.4em 1em;
+				border-radius: 999px;
+				border: 2px solid var(--accent);
+				background: #fff;
+				color: var(--accent-dark);
+				cursor: pointer;
+			}
+			button.primary {
+				background: var(--accent);
+				color: #fff;
+			}
+			.preview {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 460px;
+				background:
+					radial-gradient(circle at 30% 20%, rgba(var(--pink-soft), 1), transparent 60%),
+					radial-gradient(circle at 80% 80%, rgba(var(--blue-soft), 1), transparent 60%), #fff;
+			}
+			.preview svg {
+				max-width: 100%;
+				max-height: 560px;
+				width: auto;
+				height: auto;
+				overflow: visible;
+			}
+			pre {
+				background: rgb(var(--gray-light));
+				font-size: 0.7em;
+				white-space: pre-wrap;
+				margin: 0;
+			}
+			.lock {
+				font-size: 0.85em;
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Ribbon maker</h1>
+			<p>
+				Tune a ribbon by hand, or roll random ones until one feels right. The same seed always gives the
+				same ribbon, so the props below recreate it anywhere on the site with <code>&lt;Ribbon /&gt;</code>.
+			</p>
+			<div class="maker">
+				<form class="card controls" id="controls">
+					{
+						keys.map((k) => (
+							<label>
+								<span class="row">
+									<span>
+										<input class="lock" type="checkbox" data-lock={k} title="Keep this value when randomising" aria-label={`Keep ${labels[k]} when randomising`} />{' '}
+										{labels[k]}
+									</span>
+									<output data-out={k}>{DEFAULT_RIBBON[k]}</output>
+								</span>
+								<input
+									type="range"
+									name={k}
+									min={RIBBON_RANGES[k][0]}
+									max={RIBBON_RANGES[k][1]}
+									step={RIBBON_RANGES[k][2]}
+									value={DEFAULT_RIBBON[k]}
+								/>
+							</label>
+						))
+					}
+					<label>
+						<span class="row"><span>Seed (bends and twist spacing)</span></span>
+						<input type="number" name="seed" value={DEFAULT_RIBBON.seed} min="0" step="1" />
+					</label>
+					<label>
+						<input type="checkbox" name="bow" /> Hang a pair from the bow
+					</label>
+					<div class="buttons">
+						<button type="button" class="primary" data-action="random">Randomise</button>
+						<button type="button" data-action="seed">New seed</button>
+						<button type="button" data-action="reset">Reset</button>
+					</div>
+					<p style="font-size:0.7em;margin:0">Ticked boxes keep their value when you randomise.</p>
+				</form>
+				<div>
+					<div class="card preview" id="preview" set:html={ribbonSvg(DEFAULT_RIBBON)} />
+					<div class="buttons">
+						<button type="button" data-action="download">Download SVG</button>
+						<button type="button" data-action="copy">Copy props</button>
+					</div>
+					<pre id="props"></pre>
+				</div>
+			</div>
+		</main>
+		<Footer />
+		<script>
+			import {
+				DEFAULT_RIBBON,
+				RIBBON_RANGES,
+				randomRibbon,
+				ribbonGeometry,
+				ribbonSvg,
+				type RibbonOptions,
+				type RibbonRangeKey,
+			} from '../lib/ribbon';
+			import { BOW, BOW_RIBBON_RANGES } from '../lib/bowRibbons';
+
+			const form = document.getElementById('controls') as HTMLFormElement;
+			const preview = document.getElementById('preview')!;
+			const propsOut = document.getElementById('props')!;
+			const keys = Object.keys(RIBBON_RANGES) as RibbonRangeKey[];
+			const input = (k: string) => form.elements.namedItem(k) as HTMLInputElement;
+
+			const read = (): RibbonOptions => {
+				const o = { ...DEFAULT_RIBBON };
+				for (const k of keys) o[k] = Number(input(k).value);
+				o.seed = Math.max(0, Math.floor(Number(input('seed').value) || 0));
+				return o;
+			};
+			const write = (o: RibbonOptions) => {
+				for (const k of keys) input(k).value = String(o[k]);
+				input('seed').value = String(o.seed);
+			};
+
+			const propsText = (o: RibbonOptions) =>
+				'<Ribbon ' +
+				[...keys, 'seed' as const]
+					.filter((k) => o[k] !== DEFAULT_RIBBON[k] || k === 'seed')
+					.map((k) => `${k}={${o[k]}}`)
+					.join(' ') +
+				' />';
+
+			// Bow preview: the ribbon and its mirror image hang from the knot.
+			const bowScene = (o: RibbonOptions) => {
+				const right = ribbonGeometry({ ...o, angle: o.angle });
+				const left = ribbonGeometry({ ...o, angle: 180 - o.angle, seed: o.seed + 1 });
+				const xs = [right.bbox, left.bbox].flatMap((b) => [b.x, b.x + b.width]).concat(BOW.x, BOW.x + BOW.width);
+				const ys = [right.bbox, left.bbox].flatMap((b) => [b.y, b.y + b.height]).concat(BOW.y, BOW.y + BOW.height);
+				const vb = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+				return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${vb[2]}" height="${vb[3]}">${left.markup}${right.markup}<image href="/images/brand/bow.svg" x="${BOW.x}" y="${BOW.y}" width="${BOW.width}" height="${BOW.height}"/></svg>`;
+			};
+
+			const render = () => {
+				const o = read();
+				for (const k of keys) form.querySelector(`[data-out="${k}"]`)!.textContent = String(o[k]);
+				preview.innerHTML = input('bow').checked ? bowScene(o) : ribbonSvg(o);
+				propsOut.textContent = propsText(o);
+			};
+
+			form.addEventListener('input', (e) => {
+				// Turning on the bow starts from a pair sized for it.
+				if ((e.target as HTMLInputElement).name === 'bow' && input('bow').checked)
+					write({ ...read(), length: 560, thickness: 42, twists: 2, angle: 70, outline: 4, curl: 0.3 });
+				render();
+			});
+			form.addEventListener('submit', (e) => e.preventDefault());
+			document.addEventListener('click', async (e) => {
+				const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
+				if (!action) return;
+				const o = read();
+				const seed = Math.floor(Math.random() * 100000);
+				if (action === 'random') {
+					const fixed: Partial<RibbonOptions> = {};
+					for (const k of keys) if ((form.querySelector(`[data-lock="${k}"]`) as HTMLInputElement).checked) fixed[k] = o[k];
+					const bow = input('bow').checked;
+					write(randomRibbon(seed, bow ? { outline: 4, ...fixed } : fixed, bow ? BOW_RIBBON_RANGES : {}));
+				} else if (action === 'seed') write({ ...o, seed });
+				else if (action === 'reset') write(DEFAULT_RIBBON);
+				else if (action === 'copy') await navigator.clipboard?.writeText(propsText(o));
+				else if (action === 'download') {
+					const svg = input('bow').checked ? bowScene(o) : ribbonSvg(o);
+					const a = document.createElement('a');
+					a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+					a.download = `ribbon-${o.seed}.svg`;
+					a.click();
+					URL.revokeObjectURL(a.href);
+				}
+				render();
+			});
+			render();
+		</script>
+	</body>
+</html>

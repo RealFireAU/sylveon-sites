@@ -2,6 +2,8 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import BowRibbons from '../components/BowRibbons.astro';
+import Ribbon from '../components/Ribbon.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import { SITE_TITLE, SITE_DESCRIPTION, DOMAINS } from '../consts';
 import { getCollection } from 'astro:content';
@@ -32,36 +34,6 @@ const facts = [
 				text-align: center;
 				padding: 2em 0 1em;
 			}
-			.bow-mark {
-				position: relative;
-				width: 200px;
-				height: 260px;
-				margin: 0 auto;
-			}
-			.bow-mark img {
-				position: absolute;
-				border-radius: 0;
-				filter: drop-shadow(0 6px 12px rgba(214, 69, 127, 0.2));
-			}
-			.bow-mark .bow {
-				top: 0;
-				left: 0;
-				width: 200px;
-			}
-			/* Streamers hang from the knot of the bow, forked tips trailing outward.
-			   The pivot is the rounded end of the ribbon (17.5% 77% of the image). */
-			.bow-mark .streamer {
-				top: 14px;
-				left: 68px;
-				width: 180px;
-				transform-origin: 17.5% 77%;
-			}
-			.bow-mark .streamer.right {
-				transform: rotate(62deg);
-			}
-			.bow-mark .streamer.left {
-				transform: scaleX(-1) rotate(62deg);
-			}
 			.hero h1 {
 				margin-top: 0.25em;
 				background: linear-gradient(90deg, var(--accent), var(--accent-blue));
@@ -89,6 +61,11 @@ const facts = [
 			}
 			section {
 				margin: 3em 0;
+			}
+			main :global(.divider) {
+				display: block;
+				width: min(640px, 90%);
+				margin: 0 auto;
 			}
 			.grid {
 				display: grid;
@@ -135,11 +112,7 @@ const facts = [
 		<Header />
 		<main>
 			<section class="hero">
-				<div class="bow-mark" aria-hidden="true">
-					<img class="streamer left" src="/images/brand/ribbon-tip.svg" alt="" width="924" height="654" />
-					<img class="streamer right" src="/images/brand/ribbon-tip.svg" alt="" width="924" height="654" />
-					<img class="bow" src="/images/brand/bow.svg" alt="" width="952" height="746" />
-				</div>
+				<BowRibbons />
 				<h1 data-domain-name>{SITE_TITLE}</h1>
 				<p class="tagline" data-domain-tagline>{DOMAINS[0].tagline}</p>
 				<p>
@@ -148,6 +121,8 @@ const facts = [
 				</p>
 				<a class="cta" href="/blog">Read the latest</a>
 			</section>
+
+			<Ribbon class="divider" seed={11} random length={760} thickness={26} angle={-2} curl={0.12} waves={1.2} twists={2} outline={3.5} />
 
 			<section>
 				<h2>Sylveon at a glance</h2>
@@ -181,6 +156,8 @@ const facts = [
 					}
 				</div>
 			</section>
+
+			<Ribbon class="divider" seed={23} random length={760} thickness={26} angle={182} curl={0.12} waves={1.2} twists={3} outline={3.5} />
 
 			<section>
 				<h2>Three domains, one ribbon</h2>

@@ -16,6 +16,16 @@ The domains must be zones on the same Cloudflare account as the Worker; `npm run
 
 All page and post content is placeholder copy, marked as such, to be replaced before launch.
 
+## Ribbons
+
+Ribbons are drawn from parameters, not fixed artwork. `src/lib/ribbon.ts` builds a ribbon from length, thickness, twists, twist spacing, curl, bends, flare, fork depth, direction and outline, plus a seed: the same seed always gives the same ribbon.
+
+- `<Ribbon />` (`src/components/Ribbon.astro`) renders one as inline SVG at build time. Pass any option as a prop; add `random` to roll the rest from `seed`.
+- `<BowRibbons />` is the bow with a pair of long ribbons trailing from its knot. They re-roll on every visit and when the bow is clicked. Their ranges are in `src/lib/bowRibbons.ts`.
+- `/ribbons` is the ribbon maker: sliders, randomise (with locks), a bow preview, SVG download and the `<Ribbon>` props to paste.
+
+The original artwork is in `public/images/brand/`.
+
 ## Getting Started
 
 This site started from Cloudflare's Astro blog starter template.

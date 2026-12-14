@@ -1,0 +1,43 @@
+---
+/**
+ * A procedurally drawn ribbon, rendered at build time as inline SVG.
+ *
+ *   <Ribbon />                                  default ribbon
+ *   <Ribbon seed={7} random />                  random ribbon for seed 7
+ *   <Ribbon seed={7} random twists={3} />       random, but always 3 twists
+ *   <Ribbon length={700} thickness={28} curl={0.1} angle={0} twists={2} />
+ *
+ * Tune values at /ribbons and paste the props it gives you.
+ */
+import { DEFAULT_RIBBON, randomRibbon, ribbonSvg, type RibbonOptions } from '../lib/ribbon';
+
+type Props = Partial<RibbonOptions> & {
+	/** Randomise every option not given explicitly, from `seed`. */
+	random?: boolean;
+	/** Accessible label; omit for a decorative ribbon. */
+	label?: string;
+	class?: string;
+	style?: string;
+};
+
+const { random, label, class: className, style, ...given } = Astro.props;
+const opts: RibbonOptions = random
+	? randomRibbon(given.seed ?? 1, given)
+	: { ...DEFAULT_RIBBON, ...given };
+const a11y = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
+const svg = ribbonSvg(opts, `class="ribbon" ${a11y}`);
+---
+
+<span class:list={['ribbon-wrap', className]} style={style} set:html={svg} />
+
+<style>
+	.ribbon-wrap {
+		display: inline-block;
+		line-height: 0;
+	}
+	.ribbon-wrap :global(svg) {
+		max-width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+</style>

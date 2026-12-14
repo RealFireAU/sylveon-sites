@@ -1,0 +1,51 @@
+---
+/**
+ * The bow with randomised ribbons trailing from its knot. Ships seed 1 as
+ * static SVG; in the browser it re-rolls on load and whenever it's clicked.
+ */
+import { BOW, SCENE, bowRibbonsMarkup } from '../lib/bowRibbons';
+
+const viewBox = [SCENE.x, SCENE.y, SCENE.width, SCENE.height].join(' ');
+---
+
+<button class="bow-ribbons" type="button" aria-label="Tie new ribbons on the bow" title="Tap for new ribbons">
+	<svg viewBox={viewBox} aria-hidden="true">
+		<g data-ribbons set:html={bowRibbonsMarkup(1)} />
+		<image href="/images/brand/bow.svg" x={BOW.x} y={BOW.y} width={BOW.width} height={BOW.height} />
+	</svg>
+</button>
+
+<script>
+	import { bowRibbonsMarkup } from '../lib/bowRibbons';
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('.bow-ribbons')) {
+		const g = button.querySelector('[data-ribbons]');
+		if (!g) continue;
+		const roll = () => (g.innerHTML = bowRibbonsMarkup(Math.floor(Math.random() * 2 ** 31)));
+		roll();
+		button.addEventListener('click', roll);
+	}
+</script>
+
+<style>
+	.bow-ribbons {
+		display: block;
+		width: min(420px, 100%);
+		margin: 0 auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		border-radius: 24px;
+	}
+	.bow-ribbons:focus-visible {
+		outline: 3px solid var(--accent-blue);
+		outline-offset: 4px;
+	}
+	.bow-ribbons svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 6px 12px rgba(214, 69, 127, 0.18));
+	}
+</style>
