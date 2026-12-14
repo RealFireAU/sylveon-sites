@@ -16,9 +16,9 @@
 		<rect width="240" height="130" fill="#bfe0f7"/>
 		<!-- concentric circles give the colour bands curved, rounded edges -->
 		<g filter="url(#rt-soft)">
-			<circle cx="-64" cy="119" r="240" fill="#76a8e2"/>
-			<circle cx="-64" cy="119" r="198" fill="#f29bbb"/>
-			<circle cx="-64" cy="119" r="158" fill="#ffffff"/>
+			<circle cx="-6" cy="106" r="190" fill="#76a8e2"/>
+			<circle cx="-6" cy="106" r="148" fill="#f29bbb"/>
+			<circle cx="-6" cy="106" r="106" fill="#ffffff"/>
 		</g>
 		<use href="#rt-shape" fill="url(#rt-shade)"/>
 	</g>
