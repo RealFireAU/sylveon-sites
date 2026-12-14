@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 110" role="img" aria-label="Ribbon tip">
+	<!-- Original ribbon-tip mark for the fan site (not official artwork) -->
+	<defs>
+		<linearGradient id="rt-fill" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(-14 .5 .5)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".33" stop-color="#ffffff"/>
+			<stop offset=".37" stop-color="#f5a3c2"/>
+			<stop offset=".50" stop-color="#f29bbb"/>
+			<stop offset=".54" stop-color="#8db8e8"/>
+			<stop offset=".68" stop-color="#6c9fdf"/>
+			<stop offset=".73" stop-color="#a7d0f2"/>
+			<stop offset="1" stop-color="#c4e3f8"/>
+		</linearGradient>
+		<linearGradient id="rt-shade" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+			<stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+			<stop offset="1" stop-color="#2e1628" stop-opacity=".08"/>
+		</linearGradient>
+	</defs>
+	<g stroke="#2e1628" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+		<path id="rt-shape" d="M8 72C64 50 124 34 176 28l58-8c-6 12-14 20-26 26 10 3 18 8 24 16-20 2-40 4-62 6C112 72 64 86 18 106 4 100 0 84 8 72Z" fill="url(#rt-fill)"/>
+		<path d="M8 72C64 50 124 34 176 28l58-8c-6 12-14 20-26 26 10 3 18 8 24 16-20 2-40 4-62 6C112 72 64 86 18 106 4 100 0 84 8 72Z" fill="url(#rt-shade)" stroke="none"/>
+	</g>
+</svg>
