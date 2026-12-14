@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Chest bow">
 	<!-- Original chest-bow mark for the fan site (not official artwork) -->
 	<defs>
-		<path id="cb-bow" d="M100 50C84 30 48 14 24 18 8 21 4 40 6 58c2 22 12 44 30 50 22 7 50-2 64-16C114 106 142 115 164 108 182 102 192 80 194 58 196 40 192 21 176 18 152 14 116 30 100 50Z"/>
+		<path id="cb-bow" d="M100 50C84 30 50 16 24 14 14 13 10 18 8 28 4 44 4 62 8 82c3 16 6 26 14 30 8 4 48-6 78-20 30 14 70 24 78 20 8-4 11-14 14-30 4-20 4-38 0-54-2-10-6-15-16-14-26 2-60 16-76 36Z"/>
 		<clipPath id="cb-clip"><use href="#cb-bow"/></clipPath>
 		<filter id="cb-soft" x="-20%" y="-20%" width="140%" height="140%">
 			<feGaussianBlur stdDeviation="4"/>

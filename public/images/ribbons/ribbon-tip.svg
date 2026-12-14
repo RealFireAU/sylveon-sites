@@ -16,9 +16,9 @@
 		<rect width="240" height="130" fill="#bfe0f7"/>
 		<!-- stretched ellipses give the colour bands curved, rounded edges -->
 		<g filter="url(#rt-soft)" transform="rotate(-14 14 102)">
-			<ellipse cx="14" cy="102" rx="178" ry="62" fill="#76a8e2"/>
-			<ellipse cx="14" cy="102" rx="134" ry="50" fill="#f29bbb"/>
-			<ellipse cx="14" cy="102" rx="92" ry="40" fill="#ffffff"/>
+			<ellipse cx="14" cy="102" rx="164" ry="60" fill="#76a8e2"/>
+			<ellipse cx="14" cy="102" rx="122" ry="48" fill="#f29bbb"/>
+			<ellipse cx="14" cy="102" rx="84" ry="38" fill="#ffffff"/>
 		</g>
 		<use href="#rt-shape" fill="url(#rt-shade)"/>
 	</g>
